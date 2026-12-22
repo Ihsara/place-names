@@ -1,0 +1,200 @@
+/* Where mäki gives way to vaara. Layout and colour decisions: design/brief.md */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage-grotesque.woff2?v=1.1.0") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --ground: #f7f9fa;
+  --ink: #17212b;
+  --quiet: #51606d;
+  --maki: #1f4fd8;
+  --maki-light: #8fa7ec;
+  --vaara: #e4572e;
+  --vaara-light: #f2aa95;
+  --mixed: #9ea9b1;
+  --pale: #d9e0e5;
+  /* the same areas behind the real names: light enough for vermilion letters to reach 3:1 */
+  --tint-maki: #e0e8ff;
+  --tint-maki-light: #eff3ff;
+  --tint-mixed: #e6e9eb;
+  --tint-vaara-light: #fff2ee;
+  --tint-vaara: #ffe3da;
+  --tint-pale: #eef1f3;
+
+  --side: 18px;
+  --body: 1.25rem;                                  /* never under 18.7px: it holds coloured words */
+  --h1: min((100vw - 2 * var(--side)) / 5, 9rem);   /* "Where mäki" is 4.95em wide */
+  --map-w: 100%;
+  --more: calc(1rem - 16px);                        /* 0 until the reader asks for larger text */
+  --giant: calc((100vw - 2 * var(--side)) * .1484); /* 96 of the map's 646.8 units */
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--body)/1.42 "Bricolage Grotesque", sans-serif;
+  font-optical-sizing: auto;
+}
+
+main { padding: 22px var(--side) 56px; }
+
+a { color: inherit; text-decoration-thickness: .08em; text-underline-offset: .16em; }
+a:hover { text-decoration-thickness: .16em; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.maki { color: var(--maki); }
+.vaara { color: var(--vaara); }
+
+h1, h2 {
+  font-size: var(--h1);
+  font-weight: 800;
+  line-height: .9;
+  letter-spacing: -.04em;
+  font-variation-settings: "opsz" 96;  /* the tight display cut at every size, not only above 96px */
+}
+h1 .line, #dictionary .line { display: block; width: max-content; }
+
+p { max-width: 31em; text-wrap: pretty; }
+p + p { margin-top: .7em; }
+b, #dictionary a { font-weight: 800; }
+[data-n] { white-space: nowrap; }
+
+.land { margin: 18px auto 0; width: var(--map-w); }
+#map { display: block; width: 100%; height: auto; aspect-ratio: 646.8 / 1137; }
+[data-ready="failed"] #map { display: none; }
+
+#map .land-shape, #map .pale { fill: var(--pale); }
+#map [data-word="mäki"] { fill: var(--maki); }
+#map [data-word="vaara"] { fill: var(--vaara); }
+#map [data-level="mixed"] { fill: var(--mixed); }
+#map [data-word="mäki"][data-level="light"] { fill: var(--maki-light); }
+#map [data-word="vaara"][data-level="light"] { fill: var(--vaara-light); }
+
+#map .giant {
+  font-size: 96px;                     /* map units: 1 unit is 1 km */
+  font-weight: 800;
+  letter-spacing: -.04em;
+  font-variation-settings: "opsz" 96;  /* the tight display cut at every size, not only above 96px */
+  fill: #fff;
+  text-anchor: middle;
+}
+#map .local {
+  /* the size of the body text; --u is how many map units one screen pixel covers */
+  font-size: min(var(--u, 1.8) * var(--body), 40px);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  fill: var(--ink);
+}
+
+/* Screen 2 is there only when its names are. */
+#hills { display: none; margin-top: 88px; }
+[data-ready="1"] #hills { display: block; }
+#hills .land { margin-top: max(18px, var(--h1) * .16); }
+#names { display: block; width: 100%; height: auto; }
+#names .land-shape, #names .pale { fill: var(--tint-pale); }
+#names [data-word="mäki"] { fill: var(--tint-maki); }
+#names [data-word="vaara"] { fill: var(--tint-vaara); }
+#names [data-level="mixed"] { fill: var(--tint-mixed); }
+#names [data-word="mäki"][data-level="light"] { fill: var(--tint-maki-light); }
+#names [data-word="vaara"][data-level="light"] { fill: var(--tint-vaara-light); }
+#names text {
+  /* weight and cut as in NAME_FACE, src/hill_map.py, which measured the names; size from the bake */
+  font-weight: 800;
+  font-variation-settings: "opsz" 48;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+#names .maki { fill: var(--maki); }
+#names .vaara { fill: var(--vaara); }
+
+#dictionary { margin-top: 88px; }
+#dictionary h2 { font-size: calc(var(--h1) * .96); }   /* "the same hill" is 5.1em wide */
+#dictionary h2 + p { margin-top: 1.4em; }
+.open {
+  max-width: none;
+  margin-top: 1em;
+  font-size: var(--giant);              /* as large as the two words on the land */
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .01em;                /* any tighter and the ff of "different" joins into one bar */
+  font-variation-settings: "opsz" 96;
+  text-wrap: balance;
+}
+.open + .open { margin-top: .5em; }
+
+.text { margin-top: 28px; }
+#notes { margin-top: 88px; font-size: 1rem; color: var(--quiet); }
+#notes h2 {
+  margin-bottom: .5em;
+  color: var(--ink);
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  font-variation-settings: normal;
+}
+
+@media (min-width: 360px) {
+  .place { white-space: nowrap; }
+}
+
+/* Breakpoints are in em, so that a reader who doubles the text gets the narrower layout. */
+@media (min-width: 37.5em) {            /* 600px */
+  :root { --side: 40px; --body: calc(1.25rem + .5 * var(--more)); --map-w: min(100%, 54svh); --giant: calc(min(100vw - 2 * var(--side), 54svh) * .1484); }
+  #hills .land { width: min(100%, max(31.25rem, (100svh - var(--h1) - 60px) * var(--ratio))); }
+}
+
+/* One composition, centred as a group: the headline reaches into the empty Gulf of Bothnia. */
+@media (min-width: 56.25em) {           /* 900px */
+  :root {
+    --side: 4vw;
+    --body: clamp(1.1875rem, 2.35svh + 1.5 * var(--more), 1.5rem);
+    --map-h: max(520px, min(100svh - 48px, 78vw));
+    --map-w: calc(var(--map-h) * .5689);
+    --giant: calc(var(--map-w) * .1484);
+    --gulf: calc(var(--map-h) * .1);
+    --h1: min(17svh + 8 * var(--more), (100vw - 2 * var(--side) - var(--map-w) + var(--gulf)) / 4.97);
+    --group: calc(var(--h1) * 4.97 - var(--gulf) + var(--map-w));
+  }
+  main { padding: 0 var(--side) 72px; }
+  #lands, [data-ready="1"] #hills {
+    display: grid;
+    justify-content: center;
+    grid-template-rows: 1fr auto auto 1fr;
+    min-height: 100svh;
+    margin: 0;
+    padding: 24px 0;
+  }
+  #lands { grid-template-columns: calc(var(--h1) * 4.97 - var(--gulf)) var(--map-w); }
+  [data-ready="1"] #hills {
+    --text-w: max(var(--h1) * 2.3, 270px);
+    /* a short window shrinks the group, but not the text and the names: keep its left edge if they fit */
+    --own-w: max(var(--group), min(100%, var(--text-w) + 28px + 500px));
+    grid-template-columns: minmax(0, 1fr) max(500px, min(var(--map-h) * var(--ratio, .9), var(--group) - var(--text-w) - 28px));
+    column-gap: 28px;
+    width: var(--own-w);
+    margin: 0 0 0 min((100% - var(--group)) / 2, 100% - var(--own-w));
+  }
+  h1, #hills h2 { grid-area: 2 / 1; }
+  #hills .line { display: block; }
+  .text { grid-area: 3 / 1; margin: 1.7em 1.6em 0 0; }
+  #hills .text { margin-right: 0; }
+  .land, #hills .land { grid-area: 1 / 2 / -1 / 2; align-self: center; width: 100%; margin: 0; }
+  #dictionary h2 { font-size: var(--h1); }
+  #dictionary, #notes { width: var(--group); margin: 96px auto 0; }
+  #notes { columns: 2; column-gap: 56px; }
+  #notes p { break-inside: avoid; }
+}
+
+/* A reader's own high-contrast colours would put dark words on a dark ground: keep the maps as drawn.
+   Their ground is then solid, so the headline no longer reaches into it. */
+@media (forced-colors: active) {
+  :root { --gulf: -20px; }              /* a gap instead of an overlap */
+  #map, #names { forced-color-adjust: none; background: var(--ground); }
+}

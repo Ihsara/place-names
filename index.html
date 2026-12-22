@@ -3,58 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fossils in the Map — Place Names of Finland & Vietnam</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css?v=1.0.1">
+  <title>Where mäki gives way to vaara</title>
+  <meta name="description" content="A map of two words found at the end of Finnish hill names. Of the two, mäki wins in the south and vaara in the north and east.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath fill='%23e4572e' d='M0 0h2v1H0z'/%3E%3Cpath fill='%231f4fd8' d='M0 1h2v1H0z'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/bricolage-grotesque.woff2?v=1.1.0" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="hill.css?v=1.1.0">
+  <noscript><style>#map{display:none}</style></noscript>
 </head>
 <body>
-  <header class="topbar">
-    <h1>Fossils in the Map</h1>
-    <nav class="worlds" role="tablist" aria-label="world">
-      <button class="world is-active" data-world="nordic" role="tab">Nordic</button>
-      <button class="world" data-world="vietnam" role="tab">Vietnam</button>
-    </nav>
-  </header>
-
-  <div class="subnav">
-    <nav class="tabs" id="country-tabs" role="tablist" aria-label="map"><!-- injected --></nav>
-    <div class="lens-toggle" id="lens-toggle" role="group" aria-label="lens"><!-- injected --></div>
-  </div>
-
-  <!-- One reused map (left) + an attached story panel (right); a click-stepper
-       drives the map (no scroll-jack). On mobile the two stack. -->
-  <main class="story">
-    <figure class="map-stage">
-      <svg id="map" aria-label="Place-name map"></svg>
-      <canvas id="glow-canvas"></canvas>
-      <figcaption id="map-caption" class="map-caption"></figcaption>
-      <div id="frame-bar" class="frame-bar" aria-label="Map framing">
-        <button data-frame="whole" class="frame-chip is-active" aria-pressed="true">Whole country</button>
-        <button data-frame="region" class="frame-chip" aria-pressed="false">Region</button>
-        <button data-frame="cluster" class="frame-chip" aria-pressed="false">Cluster</button>
-      </div>
-    </figure>
-    <aside class="panel" id="panel">
-      <div id="step-body" class="step-body"><!-- current step card --></div>
-      <div id="step-chips" class="step-chips" aria-label="story steps"></div>
-      <div class="step-nav">
-        <button id="prev" class="step-btn" aria-label="previous step">&lsaquo;</button>
-        <div id="step-count" class="step-count" aria-live="polite"></div>
-        <button id="next" class="step-btn" aria-label="next step">&rsaquo;</button>
-      </div>
-    </aside>
-  </main>
-
-  <footer class="footnote">
-    <p>Place names in Finland, Sweden and Vietnam, mapped word by word.</p>
-    <p class="islands-link"><a href="islands.html">→ Islands of the North: how the Nordic sea is named</a></p>
-    <p class="islands-link"><a href="hotspots.html">→ How often, and where together: frequency, clusters, and the words we can't read</a></p>
-    <p class="src">Data: OpenStreetMap settlements + admin boundaries via osmkit. Morphemes curated; see <a href="methodology.html">methodology</a>.</p>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-  <script src="app.js?v=1.0.1"></script>
+<main>
+  <section id="lands">
+    <h1><span class="line">Where <span class="maki" lang="fi">mäki</span></span> <span class="line">gives way</span> <span class="line">to <span class="vaara" lang="fi">vaara</span></span></h1>
+    <div class="land">
+      <svg id="map" viewBox="0 0 646.8 1137" role="img" aria-label="Map of Finland comparing two endings of hill names. Of the two, mäki wins in the south, shown in blue, and vaara in the north and east, shown in red. A narrow grey band between them is where the two words mix. The far north and parts of the south and west coast are pale: they are mostly Sámi- and Swedish-named, with hill names such as those ending in várri or berg."></svg>
+      <p id="no-map" hidden>The map did not load.</p>
+      <noscript><p>The map needs JavaScript.</p></noscript>
+    </div>
+    <div class="text">
+      <p>Thousands of Finnish hills have names ending in one of these two words. <span class="place">South of&nbsp;62°N</span>, of the two, <span data-n="south_maki_share">99.6%</span> are <b class="maki" lang="fi">mäki</b>. <span class="place">North of&nbsp;66°N</span>, <span data-n="north_vaara_share">99.2%</span> are <b class="vaara" lang="fi">vaara</b>.</p>
+      <p>Finland has many hill words, and this map compares only two. Together they end about <span data-n="pair_share">4 in 10</span> hill names.</p>
+      <p>The grey band is where the two words mix. The pale coast and far north are mostly Swedish- and Sámi-named.</p>
+    </div>
+  </section>
+  <section id="hills">
+    <h2><span class="line">Real</span> <span class="line">hills</span></h2>
+    <div class="land">
+      <svg id="names" role="img" aria-label="Part of the same map, closer, with the names of real hills written where the hills stand. In the south-west most of the names end in mäki, in the north-east most end in vaara, and in between both endings appear."></svg>
+    </div>
+    <div class="text">
+      <p>Here is part of the map, closer. Every name belongs to a real hill, and the coloured ending is one of the two words.</p>
+      <p>Showing <span id="shown">48</span> of Finland’s <span data-n="total">37,823</span> <b class="maki" lang="fi">mäki</b> and <b class="vaara" lang="fi">vaara</b> names. Edges come from averaging nearby names. They are not borders.</p>
+    </div>
+  </section>
+  <section id="dictionary">
+    <h2><span class="line">Not quite</span> <span class="line">the same hill</span></h2>
+    <p>Finland’s standard dictionary calls a <a class="vaara" lang="fi" href="https://www.kielitoimistonsanakirja.fi/#/vaara">vaara</a> a high hill, usually gently sloping and forested. A <a class="maki" lang="fi" href="https://www.kielitoimistonsanakirja.fi/#/m%C3%A4ki">mäki</a> is any ground that rises above its surroundings. By that dictionary every <b class="vaara" lang="fi">vaara</b> is a <b class="maki" lang="fi">mäki</b>, but not every <b class="maki" lang="fi">mäki</b> is a <b class="vaara" lang="fi">vaara</b>.</p>
+    <p class="open">Is the north just hillier, or do people there choose a different word?</p>
+    <p class="open">This map can’t tell you.</p>
+  </section>
+  <section id="notes">
+    <h2>How this was made</h2>
+    <p>All hill names come from the National Land Survey’s 2020 register of place names. The few plurals, <span lang="fi">mäet</span> and <span lang="fi">vaarat</span>, are counted too.</p>
+    <p>The colour at each point is an average of the <span lang="fi">mäki</span> and <span lang="fi">vaara</span> names within about 66 km. Closer names count more, on a bell curve (standard deviation 22 km).</p>
+    <p>Land is pale in 10 km squares where most hill names are Swedish, or most are Sámi. Gaps between those squares are filled and the edge is smoothed, so some Finnish-named land is pale too.</p>
+    <p>The names on the closer map were drawn at random, in an order that never changes, and each was kept if it fitted beside the names already there. No name is shown twice, and hills on pale land were left out. The register counts any named rise as a hill.</p>
+    <p>An earlier version of this site said Finnish hill names rarely sit on hills. That was our mistake. We had left out hills that OpenStreetMap tags as peaks.</p>
+    <p>Contains data from the National Land Survey of Finland, Place names 2020, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We selected and averaged the names. Outline: Natural Earth.</p>
+    <p>We also made a story about place names in Vietnam: <a href="https://ihsara.github.io/ten-dat-ten-nguoi/en/">Names of the land, names of its peoples</a>.</p>
+  </section>
+</main>
+<script src="hill.js?v=1.1.0"></script>
 </body>
 </html>
