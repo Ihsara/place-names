@@ -203,7 +203,6 @@
   margin: 0 0 .4em;
   color: var(--ink);
 }
-.insp-sc,
 .insp-morph { color: var(--muted); font-size: 12.5px; margin: 0 0 .5em; }
 .insp-verdict {
   margin: 0 0 .75em;
@@ -212,9 +211,6 @@
   border-radius: 6px;
   font-size: 13px;
 }
-.insp-verdict.truthful  { background: #ffd16622; border-left: 3px solid #ffd166; }
-.insp-verdict.mixed     { background: #f4a26122; border-left: 3px solid #f4a261; }
-.insp-verdict.fossil    { background: #4895ef22; border-left: 3px solid #4895ef; }
 .insp-verdict.uncurated { background: #3a425822; border-left: 3px solid #3a4258; color: var(--muted); }
 .insp-back {
   background: none;

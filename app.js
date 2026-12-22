@@ -33,18 +33,6 @@ function buildCoordCache(points, proj) {
   return arr;
 }
 
-// Like buildCoordCache but for items that aren't [lon,lat,...] tuples: getXY(item)
-// returns the [lon,lat] to project. Used by the features lens (objects {lon,lat,…}).
-function buildCoordCacheXY(items, getXY, proj) {
-  const arr = new Float32Array(items.length * 2);
-  for (let i = 0; i < items.length; i++) {
-    const xy = proj(getXY(items[i]));
-    arr[i * 2]     = xy[0];
-    arr[i * 2 + 1] = xy[1];
-  }
-  return arr;
-}
-
 function buildQuadtreeFromCache(points, coords) {
   const qt = d3.quadtree().x(i => coords[i * 2]).y(i => coords[i * 2 + 1]);
   qt.addAll(points.map((_, i) => i));
@@ -112,8 +100,8 @@ function canvasPxFromClient(clientX, clientY) {
 // context (STATE.hitCtx), returning that point (not an index). Each lens's draw
 // path stashes {points, quad, isVisible?} aligned with the canvas's COORDS/QUAD, so
 // this one routine serves every lens. The quad may index ALL points (roots/bridge
-// gate visibility via isVisible) or only the lit subset (unique/bridge-unique/
-// features build the quad over the visible set, so no gate is needed). When a quad
+// gate visibility via isVisible) or only the lit subset (unique/bridge-unique
+// build the quad over the visible set, so no gate is needed). When a quad
 // indexes the full set, isVisible falls an unlit dot through to the province test.
 function hitTestCanvas(clientX, clientY) {
   const ctx = STATE.hitCtx;
@@ -188,7 +176,6 @@ const WORLDS = {
 const FILES = {
   finland: "fi.json", sweden: "se.json", vietnam: "vn.json", bridge: "bridge.json",
   "finland-unique": "fi-unique.json", "sweden-unique": "se-unique.json", "vietnam-unique": "vn-unique.json",
-  "finland-features": "fi-features.json", "sweden-features": "se-features.json", "vietnam-features": "vn-features.json",
 };
 
 const STATE = {
@@ -196,7 +183,6 @@ const STATE = {
   country: "finland",
   lens: "roots",
   data: null,            // loaded payload
-  features: null,        // features lens payload {features:[...], truthByMorpheme:{...}} (Task 8)
   active: new Set(),     // morpheme ids currently lit (story or explorer)
   colorById: new Map(),
   titleById: new Map(),  // glow-point id -> tooltip text for the shared cursor tooltip (per lens)
@@ -400,7 +386,7 @@ const FAMILY_HISTORY = {
   norrland: "Norrland's Swedish settlers followed the rivers, naming the calm stretch between rapids <b>-sele</b> and the river-meadow <b>-ånge(r)</b>. These words barely exist south of the timber country.",
   shieling: "Dalarna names its interior in shieling words: a <b>-täkt</b> is an enclosed hay-take, a <b>fäbod</b> a summer farm, and <b>-arvet</b> — 'the inheritance' — survives as a place-name ending only here.",
   westcoast: "Bohuslän and Dalsland keep some of Sweden's oldest farm endings: <b>-ane</b> and <b>-ene</b> descend from prehistoric <i>vin</i>, 'pasture', and local forms like <b>-bön</b> and <b>-bua</b> name single farms and boat-houses along the west coast.",
-  gotland: "Gotland is its own name-world: <b>-arve</b> farms — 'the heir's' — exist nowhere else in Sweden, a fossil of the island's separate law and inheritance customs.",
+  gotland: "Gotland is its own name-world: <b>-arve</b> farms — 'the heir's' — exist nowhere else in Sweden.",
   swedish: "Finland's coast answers in Swedish: <b>-böle</b> a settlement, <b>-bäck</b> a brook, <b>-vik</b> a bay. Österbotten, Åland and the Uusimaa shore were settled from Sweden in the Middle Ages, and their village names never switched languages.",
   karelia: "The eastern border leans Karelian and Savonian — endings like <b>-kkä</b> and <b>-uro</b> that cluster in Pohjois-Karjala and thin out fast toward the west.",
   highlands: "The Central Highlands name water, villages and mountains in Mon-Khmer and Austronesian: <b>Đăk</b> and <b>Ea</b> are water, <b>Buôn</b> and <b>Plei</b> are village — the map's oldest layer, older than Vietnamese settlement.",
@@ -513,9 +499,6 @@ function stockOf(elementId, country) {
     return "finnic";
   }
   return FAMILY_TO_STOCK[fam] || "other";
-}
-function stockColor(elementId, country) {
-  return (STOCK[stockOf(elementId, country)] ?? STOCK.other).color;
 }
 
 // families present in this country's confined set, desc. by dot count, no "other"
@@ -644,9 +627,9 @@ function renderRareInspector(frag, country) {
         with no confined neighbours to triangulate from.</p>
       <button class="insp-back">‹ back to the story</button></div>`);
   } else {
-    // honest gate (mirrors glossFor): only a KNOWN, curated family earns the
-    // substrate/fossil theory. "other"/unknown frags include modern admin tokens
-    // (ward/block numbers, tổ/khu/tdp) — we must NOT call those ancient fossils.
+    // honest gate (mirrors glossFor): only a KNOWN, curated family gets a language
+    // group. "other"/unknown frags include modern admin tokens (ward/block numbers,
+    // tổ/khu/tdp) — we must NOT assign those to one.
     const known = t.family && t.family !== "other";
     const headColor = known ? fam.color : FAMILY.other.color;
     const nb = t.neighbours.slice(0, 4);
@@ -656,15 +639,13 @@ function renderRareInspector(frag, country) {
         ? `Its cluster-mates here are ${nb.map((n) => `<b>${n}</b>`).join(", ")} — all
            <b style="color:${fam.color}">${fam.label}</b> words.`
         : `It stands alone in this cluster.`;
-      theoryHTML = `${nbHTML} So it is most likely a
-          <b>${fam.label} substrate name</b> the state mapped over but never renamed —
-          a fossil, not an import.`;
+      theoryHTML = `${nbHTML} We group it under <b>${fam.label}</b>.`;
     } else {
       const matesHTML = nb.length
         ? `Its cluster-mates here are ${nb.map((n) => `<b>${n}</b>`).join(", ")} — but this `
         : `This `;
       theoryHTML = `${matesHTML}element is uncurated: it may be an administrative label
-          (ward or block numbers), an ordinary word, or a substrate fossil we haven't yet
+          (ward or block numbers), an ordinary word, or an older word we haven't yet
           classified. We don't guess.`;
     }
     panelHTML(`
@@ -673,7 +654,7 @@ function renderRareInspector(frag, country) {
         <h3 class="insp-frag" style="color:${headColor}">${frag}</h3>
         <p class="insp-lead">Appears in just <b>${t.count} places</b>, confined to
           <b>${t.province}</b> — it never spread.</p>
-        <div class="label">${known ? "A theory of where it comes from" : "Where it comes from"}</div>
+        <div class="label">Where it comes from</div>
         <p class="insp-theory">${theoryHTML}</p>
         <button class="insp-back">‹ back to the story</button>
       </div>`);
@@ -828,7 +809,7 @@ async function loadTerrain() {
 /* ---- v2 data load + step build + render ---------------------------------- */
 async function loadCurrent() {
   // Switching world/tab/lens swaps the whole view: drop every SVG data layer
-  // (g.base, g.provinces, g.terrain, g.spread, g.feat-era leftovers) so no ghost
+  // (g.base, g.provinces, g.terrain) so no ghost
   // layer from the prior renderer survives. All glow dots now live on the canvas,
   // which is cleared just below.
   SVG.selectAll("g").remove();
@@ -843,11 +824,10 @@ async function loadCurrent() {
   STATE.terrain = null;  // bridge has none; roots/unique branches refetch per country
   STATE.frame = "whole"; // a fresh country/lens always opens un-zoomed
   syncFrameChips();
-  STATE.features = null;
   d3.select("#step-body").html('<div class="card"><p class="history">Loading…</p></div>');
   try {
-    // Terrain lens — "the land beneath the names". Rides Plan A terrain + zoom and
-    // reuses the features render code. Bridge has no terrain file; fall through to the
+    // Terrain lens — "the land beneath the names". Rides Plan A terrain + zoom.
+    // Bridge has no terrain file; fall through to the
     // bridge branch below so the terrain button is a no-op there rather than a crash.
     if (STATE.lens === "terrain" && STATE.country !== "bridge") return await loadTerrainLens();
     // Bridge view — lens-aware: unique lens shows substrate view, roots shows concept-pairs.
@@ -924,11 +904,8 @@ function chipLabel(s) {
     case "pair":     return `${s.p.sv}↔${s.p.fi}`;
     case "family": return FAMILY[s.f.fam].short;
     case "stock": return STOCK[s.st].short;
-    case "truth": return "truth";
-    case "intro-spread": return "spread?";
-    case "spread": return "spread";
     case "water": return "water";
-    case "names-hug-water": return "names";
+    case "terrain-names": return "names";
     case "all": case "all-bridge": case "all-unique": case "all-stock": return "all";
     case "explore": case "explore-unique": case "explore-stock": case "show-bru": case "explore-terrain": return "explore";
     default: return "intro";
@@ -998,8 +975,8 @@ function renderRootStep() {
   if (s.kind === "intro") {
     STATE.active = new Set();
     CAPTION.text("");
-    body.html(`<div class="card"><p class="element">Place names are fossils.</p>
-      <p class="history">Step through each name-element to see where it clusters.</p></div>`);
+    body.html(`<div class="card"><p class="element">What are places named after?</p>
+      <p class="history">Step through each name-element to see where it appears.</p></div>`);
   } else if (s.kind === "morpheme") {
     STATE.active = new Set([s.mo.id]);
     CAPTION.text(`${s.mo.element} — ${s.mo.meaning}`);
@@ -1025,7 +1002,6 @@ function renderRootStep() {
 // Single dispatcher — Tasks 14/15 add bridge/unique branches.
 function renderStep() {
   if (STATE.lens === "terrain" && STATE.country !== "bridge") return renderTerrainStep();
-  if (STATE.lens === "features" && STATE.country !== "bridge") return renderFeatureStep();
   if (STATE.country === "bridge" && STATE.lens === "unique") return renderBridgeUniqueStep();
   if (STATE.country === "bridge" && typeof renderBridgeStep === "function") return renderBridgeStep();
   if (STATE.lens === "unique" && typeof renderUniqueStep === "function")
@@ -1497,58 +1473,17 @@ function backToStocks() {
   renderStockStep();
 }
 
-/* ---- features lens (Task 8): "do names tell the truth?" --------------------
-   A name keeps its promise when it sits on the feature its morpheme denotes
-   (a -järvi ON a lake), and lies — a transplant/fossil — when it sits on the
-   wrong feature class (a -mäki name on a settlement, not a hill). Each feature
-   is colored by CATEGORICAL LIGHTNESS (truthful is true/false/null, not a value
-   ramp): warm/bright = truthful, dim grey = transplant, faint neutral =
-   uncurated (never invented). The lens rides Plan
-   A's terrain + the stepped-zoom viewport. Step-1 ("truth") is built here;
-   Task 9 will append a "spread" step — buildFeatureSteps leaves the seam. */
-
-// morpheme id -> readable label for the inspector / copy (diacritics restored)
-const MORPHEME_LABEL = {
-  jarvi: "järvi", joki: "joki", maki: "mäki", vaara: "vaara",
-  sjo: "sjö", berg: "berg", thuy: "thủy",
-};
-// morpheme id -> the natural-feature CLASS its word promises (mirrors the backend
-// feature_types map). Used to phrase "expected vs actual" honestly.
-const MORPHEME_EXPECTED = {
-  jarvi: "water", joki: "river", maki: "hill", vaara: "hill",
-  sjo: "water", berg: "peak", thuy: "water",
-};
-// feature_type / class -> readable phrase for the inspector
-const FEATURE_LABEL = {
-  water: "lake/water body", river: "river", peak: "peak", hill: "hill",
-};
-function morphemeLabel(id) { return MORPHEME_LABEL[id] || id || "—"; }
-function featureLabel(t) { return FEATURE_LABEL[t] || t || "feature"; }
-
-// VN (1 feature) or any tiny/empty country: the analysis genuinely doesn't apply.
-function featuresInapplicable() {
-  return STATE.country === "vietnam" || (STATE.features?.features?.length ?? 0) <= 1;
-}
-const VN_CAVEAT =
-  "Vietnamese feature-names lead with topographic generics — Núi (mountain), " +
-  "Hồ (lake), Sông (river) — which our administrative-morpheme set doesn't read. " +
-  "The honest answer here is: we can't tell, and we won't pretend.";
-
-// Terrain lens loader — "the land beneath the names". Fetches the three pieces it
-// needs in PARALLEL: the physical terrain geometry (water/coast/river), the
-// feature-names payload (Task 8, reused later), and the settlement payload (points
-// + terrainMorphemes baked by Task 2). Each catches to null so a missing file
-// degrades the view instead of crashing. This task renders ONLY the terrain
-// geometry + an intro card; name-dots/toggles/full-stepper land in Tasks 5-6.
+/* ---- terrain lens: "the land beneath the names" ----------------------------
+   Fetches the physical terrain geometry (water/coast/river) and the settlement
+   payload (points + terrainMorphemes) in PARALLEL. Each catches to null so a
+   missing file degrades the view instead of crashing. */
 async function loadTerrainLens() {
   const base = FILES[STATE.country];                       // fi.json
-  const [terrain, features, settle] = await Promise.all([
+  const [terrain, settle] = await Promise.all([
     d3.json(base.replace(".json", "-terrain.json")).catch(() => null),
-    d3.json(base.replace(".json", "-features.json")).catch(() => null),
     d3.json(base).catch(() => null),
   ]);
   STATE.terrain  = terrain;                                // {water,coastline,river} or null
-  STATE.features = features;                               // {features:[...], ...} or null
   STATE.data     = settle;                                 // {points:[...], terrainMorphemes:[...]} or null
   STATE.terrainLayers = { water: true, coast: true, river: true };  // toggle state (Task 5 uses)
   STATE.inspected = null; STATE.provinceShade = null; STATE.isolateFrag = null;
@@ -1571,13 +1506,12 @@ async function loadTerrainLens() {
   renderTerrainStep();
 }
 
-// Terrain stepper (Task 6): intro → water → names-hug-water → truth → explore.
+// Terrain stepper (Task 6): intro → water → terrain-names → explore.
 function buildTerrainSteps() {
   STATE.steps = [
     { kind: "intro-terrain" },      // geometry faint, no dots
     { kind: "water" },              // geometry emphasized, no name-dots yet
-    { kind: "names-hug-water" },    // name-dot overlay on the geometry
-    { kind: "truth" },              // absorbed feature-truth coloring + inspector
+    { kind: "terrain-names" },    // name-dot overlay on the geometry
     { kind: "explore-terrain" },    // everything on, toggles free
   ];
 }
@@ -1638,11 +1572,9 @@ function bindTerrainToggles() {
   });
 }
 
-// 5-step terrain render (Task 6): switch on the active step kind, write a per-step
-// card + drive the map. intro/water/explore + names-hug-water show the SVG geometry
-// (toggle chips bound); names-hug-water + explore overlay the curated name-dots; the
-// truth step absorbs the feature-truth render (drawFeatures + inspectFeature). Mirrors
-// renderFeatureStep: ends with updateStepNav. VN keeps the honest-null truth copy.
+// 4-step terrain render: switch on the active step kind, write a per-step card +
+// drive the map. Every step shows the SVG geometry (toggle chips bound);
+// terrain-names + explore overlay the curated name-dots. Ends with updateStepNav.
 function renderTerrainStep() {
   STATE.selectedProvince = null; STATE.inspected = null;
   STATE.provinceShade = null; STATE.isolateFrag = null;
@@ -1652,7 +1584,7 @@ function renderTerrainStep() {
   if (s.kind === "intro-terrain") {
     body.html(`<div class="card">
       <p class="element">The land beneath the names</p>
-      <p class="history">Strip away the names and look at the ground itself — the water, the coast, the rivers the place-names will turn out to sit on.</p>
+      <p class="history">The water, the coast and the rivers, without the names.</p>
       ${terrainTogglesHTML()}</div>`);
     bindTerrainToggles();
     drawTerrainLens(false);
@@ -1663,29 +1595,14 @@ function renderTerrainStep() {
       ${terrainTogglesHTML()}</div>`);
     bindTerrainToggles();
     drawTerrainLens(false);
-  } else if (s.kind === "names-hug-water") {
+  } else if (s.kind === "terrain-names") {
     body.html(`<div class="card">
-      <p class="element">Names that hug the water</p>
-      <p class="history">Now light up only the settlements whose names carry a water- or terrain-word. Watch them cluster along the lakes, the coast and the rivers — the names remember the ground.</p>
+      <p class="element">Names with a water or terrain word</p>
+      <p class="history">These are the settlements whose names carry a water or terrain word.</p>
       <p class="gloss">Hover a lit dot to read its word; tap to pin it.</p>
       ${terrainTogglesHTML()}</div>`);
     bindTerrainToggles();
     drawTerrainLens(true);
-  } else if (s.kind === "truth") {
-    const inapplicable = featuresInapplicable();
-    if (inapplicable) {
-      body.html(`<div class="card"><p class="element">The honest null</p>
-        <p class="history">${VN_CAVEAT}</p>
-        <p class="gloss">${(STATE.features?.features?.length ?? 0)} feature${
-          (STATE.features?.features?.length ?? 0) === 1 ? "" : "s"} matched — too few to judge.</p></div>`);
-    } else {
-      body.html(`<div class="card"><p class="element">Does the name tell the truth?</p>
-        <p class="history">Each dot is a named feature. <span class="f-key f-true-key">Bright</span> = the name sits on the feature it promises. <span class="f-key f-transplant-key">Dim</span> = a transplant: the word means one thing, the ground is another.</p>
-        <div class="label">Truth rate by name-word</div>
-        <div class="dens">${truthRateRows()}</div>
-        <p class="gloss">Tap a dot to read its verdict.</p></div>`);
-    }
-    drawFeatures();   // re-fits to features + draws feature-truth dots + sets the feature hitCtx
   } else { // explore-terrain
     body.html(`<div class="card">
       <p class="element">Explore the ground</p>
@@ -1711,7 +1628,6 @@ function drawTerrainLens(withNameDots) {
   const proj = projectionFor(STATE.country, STATE.data.points, w, h);
   STATE.proj = proj;
   ensureViewport();
-  LAYER.selectAll("g.spread").remove();   // clear any feature-spread ring/echoes from the truth step
   sizeCanvas();
   COORDS = buildCoordCache(STATE.data.points, proj);
   QUAD   = buildQuadtreeFromCache(STATE.data.points, COORDS);
@@ -1731,247 +1647,6 @@ function drawTerrainLens(withNameDots) {
     STATE.hitCtx = null;
   }
   applyFrame(STATE.frame || "whole");
-}
-
-async function loadFeatures() {
-  STATE.features = await d3.json(FILES[STATE.country + "-features"]).catch(() => null);
-  if (!STATE.features) STATE.features = { features: [], truthByMorpheme: {} };
-  if (!Array.isArray(STATE.features.features)) STATE.features.features = [];
-  STATE.terrain = await loadTerrain();   // ride Plan A's terrain + zoom
-  STATE.inspected = null; STATE.provinceShade = null; STATE.isolateFrag = null;
-  STATE.selectedProvince = null;
-  buildFeatureSteps();
-  STATE.step = 0;
-  renderFeatureStep();
-}
-
-// stepper: intro → truth (per-feature payoff) → intro-spread → spread (Task 9).
-// House rule: an intro step precedes each data step. Spread is the HONEST,
-// modest secondary layer — the per-feature truth view stays the primary payoff.
-function buildFeatureSteps() {
-  STATE.steps = [
-    { kind: "intro-features" }, { kind: "truth" },
-    { kind: "intro-spread" }, { kind: "spread" },
-  ];
-}
-
-
-// feature glow colored by CATEGORICAL hue (warm=truthful, dim grey=transplant,
-// faint=uncurated — truthful is true/false/null, not a value ramp), drawn on the
-// canvas ABOVE terrain (the spread ring/echo stay SVG; see showSpread). All feature
-// dots are visible, so the quad needs no visibility gate.
-function featureColor(d) {
-  return d.truthful === true ? "#ffd27a"   // f-true:       warm/bright
-       : d.truthful === false ? "#5b6680"  // f-transplant: dim grey
-       : "#39414f";                        // f-unknown:    faint neutral (never invented)
-}
-function drawFeatureLayer(features, proj) {
-  const feats = features || [];
-  sizeCanvas();
-  COORDS = buildCoordCacheXY(feats, (d) => [d.lon, d.lat], proj);
-  QUAD   = buildQuadtreeFromCache(feats, COORDS);
-  drawGlowCanvas(feats, featureColor);   // guards an empty/one-feature list internally
-  const featTip = (d) =>
-    `${d.name} · -${morphemeLabel(d.morpheme)} · ${
-      d.truthful === true ? "truthful" : d.truthful === false ? "transplant" : "uncurated"}`;
-  STATE.hitCtx = {
-    points: feats, quad: QUAD,
-    tipText: featTip,
-    // Click meaning is gated by the current step kind: on the "spread" step a tap
-    // opens the radius/echo view (showSpread); everywhere else the truth verdict.
-    onTap: (d, e) => {
-      const t = featTip(d); if (t) showTip(t, e.clientX, e.clientY);
-      if (STATE.steps[STATE.step]?.kind === "spread") showSpread(d);
-      else inspectFeature(d);
-    },
-  };
-}
-
-// Project the planar radius (radiusDeg, in degrees) into screen pixels using the
-// active projection: project the center and a point offset by radiusDeg, measure
-// the pixel distance. radiusDeg is degree-space so this is the robust way.
-function radiusPx(lon, lat, proj) {
-  const deg = STATE.features?.radiusDeg ?? 0.1;
-  const c = proj([lon, lat]);
-  const e = proj([lon + deg, lat]);
-  const n = proj([lon, lat + deg]);
-  // average the lon- and lat-offset pixel distances (Mercator stretches lon vs lat)
-  const dx = Math.hypot(e[0] - c[0], e[1] - c[1]);
-  const dy = Math.hypot(n[0] - c[0], n[1] - c[1]);
-  return (dx + dy) / 2;
-}
-
-// Spread view for one feature: a radius ring + lit echoing settlements, in a
-// dedicated g.spread group inside the viewport (so it rides zoom + clears between
-// selections). Non-echoing nearby towns are NOT drawn (their coords aren't baked) —
-// they're represented honestly by the count in the panel.
-function showSpread(feature) {
-  if (!feature) return;
-  const proj = STATE.proj;
-  let g = LAYER.selectAll("g.spread").data([0]);
-  g = g.enter().append("g").attr("class", "spread").merge(g);
-  g.selectAll("*").remove();   // clear the prior selection's ring/echoes
-
-  const [cx, cy] = proj([feature.lon, feature.lat]);
-  const r = radiusPx(feature.lon, feature.lat, proj);
-  g.append("circle").attr("class", "spread-ring")
-    .attr("cx", cx).attr("cy", cy).attr("r", r);
-  // g.spread is cleared just above (selectAll("*").remove()), so a plain
-  // .enter().append() — no keyed join / exit — is safe here.
-  g.selectAll("circle.s-echo").data(feature.echo || []).enter().append("circle")
-    .attr("class", "s-echo")
-    .attr("cx", (p) => proj([p[0], p[1]])[0])
-    .attr("cy", (p) => proj([p[0], p[1]])[1])
-    .attr("r", 2.5);
-
-  const morph = morphemeLabel(feature.morpheme);
-  const N = feature.nearby ?? 0, E = feature.echoing ?? 0;
-  let lead;
-  if (N === 0) lead = `No towns within ~11 km — nothing to echo here.`;
-  else if (E === 0) lead = `None of the <b>${N}</b> nearby towns echo this name — the name stayed put.`;
-  else lead = `<b>${E}</b> of <b>${N}</b> nearby towns echo this name.`;
-  panelHTML(`
-    <div class="insp">
-      <div class="label">Does the name spread?</div>
-      <h3 class="insp-frag" style="color:#ffd27a">${feature.name}</h3>
-      <p class="insp-lead"><b>-${morph}</b> · ${lead}</p>
-      <p class="insp-theory">A truthful name rarely floods the towns around it. Across this country the echo is faint — most names stay where they are.</p>
-      <button class="insp-back">‹ back to the story</button>
-    </div>`);
-  CAPTION.html("");
-  d3.select("#step-body").selectAll(".insp-back").on("click", () => {
-    renderStep();   // route to the ACTIVE lens's current step (features OR terrain truth)
-  });
-}
-
-function drawFeatures() {
-  const node = SVG.node(), w = node.clientWidth || 800, h = node.clientHeight || 600;
-  SVG.attr("viewBox", `0 0 ${w} ${h}`);
-  const feats = STATE.features?.features || [];
-  // features carry {lon,lat}; projectionFor wants [lon,lat,...] tuples. Fall back
-  // to the country's whole-frame bbox when there's nothing (or one point) to fit.
-  let proj;
-  if (feats.length >= 2) {
-    proj = projectionFor(STATE.country, feats.map((d) => [d.lon, d.lat]), w, h);
-  } else {
-    const fb = (FRAMES[STATE.country] && FRAMES[STATE.country].region) || [[100, 8], [110, 24]];
-    proj = d3.geoMercator().fitExtent([[12, 16], [w - 12, h - 16]],
-      { type: "FeatureCollection", features: [{ type: "Feature",
-        geometry: { type: "LineString", coordinates: fb } }] });
-  }
-  STATE.proj = proj;
-  ensureViewport();
-  LAYER.selectAll("g.spread").remove();   // a fresh draw clears any prior spread ring/echoes
-  drawTerrainLayer(STATE.terrain, proj);
-  drawFeatureLayer(feats, proj);
-  applyFrame(STATE.frame || "whole");
-}
-
-// honest, sorted-desc list of per-morpheme truth rates for the truth-step card
-function truthRateRows() {
-  const tbm = STATE.features?.truthByMorpheme || {};
-  const rows = Object.entries(tbm).sort((a, b) => b[1] - a[1]);
-  return rows.map(([id, frac]) => {
-    const pct = Math.round(frac * 1000) / 10;
-    const verdict = frac >= 0.5 ? "keeps its promise" : "a fossil/transplant";
-    return `<div class="dens-row" title="-${morphemeLabel(id)}: ${verdict} (${pct}%)"><span>-${morphemeLabel(id)}</span>
-       <span class="dens-bar" style="width:${Math.max(2, Math.round(frac * 100))}%"></span>
-       <span class="dens-n">${pct}%</span></div>`;
-  }).join("") + (rows.length
-    ? `<p class="gloss">Bright = the word keeps its promise; dim = a fossil carried onto the wrong feature.</p>`
-    : "");
-}
-
-function renderFeatureStep() {
-  STATE.selectedProvince = null;
-  STATE.inspected = null; STATE.provinceShade = null; STATE.isolateFrag = null;
-  const s = STATE.steps[STATE.step];
-  const body = d3.select("#step-body");
-  const inapplicable = featuresInapplicable();
-  if (s.kind === "intro-features") {
-    CAPTION.html("");
-    if (inapplicable) {
-      body.html(`<div class="card"><p class="element">Do names tell the truth?</p>
-        <p class="history">A feature-name keeps its promise when it sits on the very thing its word means — a <b>-järvi</b> on a lake, a <b>-joki</b> on a river. When it doesn't, the name is a fossil carried onto the wrong ground.</p>
-        <p class="history"><b>Not here, though.</b> ${VN_CAVEAT}</p></div>`);
-    } else {
-      body.html(`<div class="card"><p class="element">Do names tell the truth?</p>
-        <p class="history">A feature-name keeps its promise when it sits on the very thing its word means — a <b>-järvi</b> on a lake, a <b>-joki</b> on a river. When it sits on the wrong feature type, the name is a transplant: a fossil carried onto a settlement or a hill it doesn't match.</p>
-        <p class="history">Step forward to see which words tell the truth — and which only remember it.</p></div>`);
-    }
-  } else if (s.kind === "truth") {
-    CAPTION.html("");
-    if (inapplicable) {
-      body.html(`<div class="card"><p class="element">The honest null</p>
-        <p class="history">${VN_CAVEAT}</p>
-        <p class="gloss">${(STATE.features?.features?.length ?? 0)} feature${
-          (STATE.features?.features?.length ?? 0) === 1 ? "" : "s"} matched — too few to judge.</p></div>`);
-    } else {
-      body.html(`<div class="card"><p class="element">The name on the ground</p>
-        <p class="history">Each dot is a named feature. <span class="f-key f-true-key">Bright</span> = the name sits on the feature it promises. <span class="f-key f-transplant-key">Dim</span> = a transplant: the word means one thing, the ground is another.</p>
-        <div class="label">Truth rate by name-word</div>
-        <div class="dens">${truthRateRows()}</div>
-        <p class="gloss">Tap a dot to read its verdict.</p></div>`);
-    }
-  } else if (s.kind === "intro-spread") {
-    CAPTION.html("");
-    if (inapplicable) {
-      body.html(`<div class="card"><p class="element">Does a truthful name spread?</p>
-        <p class="history">The next question: when a name truly sits on its feature, do the towns nearby borrow the same word?</p>
-        <p class="history"><b>Not here, though.</b> ${VN_CAVEAT}</p></div>`);
-    } else {
-      body.html(`<div class="card"><p class="element">Does a truthful name spread?</p>
-        <p class="history">When a name truly sits on its feature, do the towns around it borrow the same word? You might expect a strong lake-name to seed lake-named villages.</p>
-        <p class="history"><b>Mostly, no.</b> The echo is weak almost everywhere — most names stay put. This is a modest, honest layer under the per-feature truth above, not a sweeping pattern.</p></div>`);
-    }
-  } else { // spread (the interactive data step)
-    CAPTION.html("");
-    if (inapplicable) {
-      body.html(`<div class="card"><p class="element">Nothing to spread</p>
-        <p class="history">${VN_CAVEAT}</p>
-        <p class="gloss">The spread question is moot when the truth question already doesn't apply.</p></div>`);
-    } else {
-      body.html(`<div class="card"><p class="element">Tap a name to test its echo</p>
-        <p class="history">Click any dot to draw a ~11 km ring around it and light up the nearby towns that echo its name-word. Most rings come up nearly empty — a truthful name rarely floods the towns around it.</p>
-        <p class="gloss"><span class="f-key" style="background:#ffd27a"></span> = a town that echoes the name.</p></div>`);
-    }
-  }
-  drawFeatures();
-  updateStepNav();
-}
-
-// Name Inspector for a single feature: name, morpheme, expected vs actual, verdict.
-function inspectFeature(d) {
-  if (!d) return;
-  const morph = morphemeLabel(d.morpheme);
-  const actual = featureLabel(d.feature_type);
-  const expected = featureLabel(MORPHEME_EXPECTED[d.morpheme]);
-  let label, verdict, color;
-  if (d.truthful === true) {
-    label = "The name tells the truth";
-    color = "#ffd27a";
-    verdict = `This <b>-${morph}</b> name sits on the ${actual} it promises. The name tells the truth.`;
-  } else if (d.truthful === false) {
-    label = "A transplanted name";
-    color = "#9aa3b2";
-    verdict = `This <b>-${morph}</b> name sits on a ${actual}, not the ${expected} its word means — a transplanted, fossil name.`;
-  } else {
-    label = "Uncurated";
-    color = "#7f8aa3";
-    verdict = `Uncurated element — we don't guess.`;
-  }
-  panelHTML(`
-    <div class="insp">
-      <div class="label">${label}</div>
-      <h3 class="insp-frag" style="color:${color}">${d.name}</h3>
-      <p class="insp-lead"><b>-${morph}</b> · on a <b>${actual}</b></p>
-      <p class="insp-theory">${verdict}</p>
-      <button class="insp-back">‹ back to the story</button>
-    </div>`);
-  CAPTION.html("");
-  d3.select("#step-body").selectAll(".insp-back").on("click", () => {
-    renderStep();   // route to the ACTIVE lens's current step (features OR terrain truth)
-  });
 }
 
 /* ---- v2 two-axis nav: render tabs + lens toggle from WORLDS[STATE.world] --- */

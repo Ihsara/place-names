@@ -9,14 +9,6 @@ const SIZE_COLOR = {
 };
 const STOCK_COLOR = { swedish: "#ff9e4a", finnic: "#4cc9f0" };
 const STRATUM_COLOR = { norse: "#c77dff", swedish: "#ff9e4a", finnish: "#4cc9f0" };
-// Truthfulness: warm=honest, cool=fossil
-function truthColor(t) {
-  if (t === undefined || t === null) return "#3a4258";
-  if (t >= 0.85) return "#ffd166";
-  if (t >= 0.65) return "#f4a261";
-  if (t >= 0.45) return "#9aa3b2";
-  return "#4895ef";
-}
 const GREY_DIM = "#1a2236";   // near-invisible on dark bg (uncurated / out-of-step)
 const GREY_UNC = "#3a4258";   // uncurated in steps where colour is by morpheme
 
@@ -27,7 +19,6 @@ const wrap = document.getElementById("map-wrap");
 const tipEl = document.getElementById("tip");
 let DATA = null;          // loaded JSON
 let MORPH_BY_ID = {};     // id -> morpheme object
-let TRUTH = {};           // morphemeId -> truthfulness value
 let COORDS = null;        // Float32Array [x0,y0, x1,y1, ...] in CSS px
 let PROJ = null;
 let QUAD = null;
@@ -119,13 +110,6 @@ function cfSizeClass(cls) {
     return p[3] === cls ? lit : null;
   };
 }
-function cfTruth() {
-  return (p) => p[2] ? truthColor(TRUTH[p[2]]) : GREY_DIM;
-}
-function cfTruthMorpheme(morphId) {
-  const col = truthColor(TRUTH[morphId]);
-  return (p) => (!p[2] || p[2] !== morphId) ? null : col;
-}
 function cfStock(stock) {
   if (!stock) {
     return (p) => {
@@ -197,8 +181,7 @@ function tipHTMLForPoint(p) {
   if (!p[4]) return null;
   const m = p[2] ? MORPH_BY_ID[p[2]] : null;
   const gloss = m ? m.gloss : "uncurated";
-  const sc    = p[3] || "?";
-  return `<strong>${p[4]}</strong> — ${gloss} <span style="color:var(--muted)">(${sc})</span>`;
+  return `<strong>${p[4]}</strong> — ${gloss}`;
 }
 
 cv.addEventListener("pointermove", (e) => {
@@ -238,37 +221,14 @@ function showInspector(p) {
   STATE.inspected = p;
   const m    = p[2] ? MORPH_BY_ID[p[2]] : null;
   const name = p[4] || "(unnamed)";
-  const sc   = p[3] || "?";
 
   let html = `<div class="inspector">
-    <h3 class="insp-name">${name}</h3>
-    <p class="insp-sc">OSM size class: <strong>${sc}</strong></p>`;
+    <h3 class="insp-name">${name}</h3>`;
 
   if (!m) {
     html += `<p class="insp-verdict uncurated">No curated morpheme found — we don't guess at etymologies outside our word list.</p>`;
   } else {
-    const t = TRUTH[p[2]];
-    const tPct = t !== undefined ? Math.round(t * 100) : null;
-    const morphClaims = m.size_class;
-    const isTruthful  = sc === morphClaims;
-    let verdictClass, verdictText;
-    if (tPct === null) {
-      verdictClass = ""; verdictText = "No truthfulness data available.";
-    } else if (t >= 0.75) {
-      verdictClass = "truthful";
-      verdictText  = `<strong>Truthful.</strong> <em>${m.element}</em> (${m.gloss}) claims "${morphClaims}" — and ${tPct}% of features carrying it are indeed that size.`;
-    } else if (t >= 0.45) {
-      verdictClass = "mixed";
-      verdictText  = `<strong>Mixed.</strong> <em>${m.element}</em> (${m.gloss}) claims "${morphClaims}" — but only ${tPct}% of features match that size.`;
-    } else {
-      verdictClass = "fossil";
-      verdictText  = `<strong>Fossil.</strong> <em>${m.element}</em> (${m.gloss}) claims "${morphClaims}" — only ${tPct}% of features carrying it match. The name has outlived its original meaning.`;
-    }
-    verdictText += isTruthful
-      ? " This feature is one that does match."
-      : ` This feature (${sc}) does <em>not</em> match what the name claims.`;
-    html += `<p class="insp-morph">Morpheme: <em>${m.element}</em> — ${m.gloss}</p>
-      <p class="insp-verdict ${verdictClass}">${verdictText}</p>`;
+    html += `<p class="insp-morph">Name-ending: <em>${m.element}</em> — ${m.gloss}</p>`;
   }
   html += `<button class="insp-back" id="insp-back">‹ back to step</button></div>`;
   document.getElementById("step-body").innerHTML = html;
@@ -292,16 +252,6 @@ function buildSteps() {
   const total    = C === "fi" ? "29,150" : "18,689";
   const curated  = C === "fi" ? "18,638 (63.9%)" : "10,981 (58.8%)";
   const country  = C === "fi" ? "Finland" : "Sweden";
-
-  // Per-country truthfulness from bake (hard-coded so copy never drifts from data)
-  const T_FI = { saari:0.148, kari:0.621, skar:0.773, holmen:0.991, luoto:0.916,
-    holm:0.986, o:0.750, grund:0.487, badan:0.575, on:0.846, landet:0.193, letto:0.835, kallio:0.871, hamn:0.444 };
-  const T_SE = { holmen:0.939, on:0.263, skar:0.906, o:0.305, holm:0.950, saari:0.371,
-    grund:0.725, badan:0.353, kari:0.156, hamn:0.417, landet:0.200, letto:1.0, luoto:0.5, munk:1.0 };
-  const pct = (id) => {
-    const v = C === "fi" ? T_FI[id] : T_SE[id];
-    return v !== undefined ? Math.round(v * 100) + "%" : "—";
-  };
 
   const SwedishStockFI = FI.holmen + FI.skar + FI.holm + FI.o + FI.on + FI.landet + FI.grund + FI.badan;
   const FinnicStockFI  = FI.saari + FI.luoto + FI.kari + FI.letto + FI.kallio;
@@ -330,12 +280,11 @@ function buildSteps() {
   steps.push({
     actId:"act1", actLabel:"I · The water's taxonomy",
     title:"Islands",
-    body:`<p>The biggest features. The island words in ${country}:
+    body:`<p>The island words in ${country}:
 ${C==="fi"
   ? `<em>saari</em> (${FI.saari.toLocaleString()}), <em>ö/ön</em> (${(FI.o+FI.on).toLocaleString()}), <em>landet</em> (${FI.landet.toLocaleString()})`
   : `<em>ön</em> (${SE.on.toLocaleString()}), <em>ö</em> (${SE.o.toLocaleString()}), <em>landet</em> (${SE.landet.toLocaleString()}), <em>saari</em> (${SE.saari.toLocaleString()})`
-}.</p>
-<p>These names claim to mark real islands — large enough to walk on, distinct enough to farm. We'll test that claim later.</p>`,
+}.</p>`,
     colorFn: cfSizeClass("island"),
   });
 
@@ -367,50 +316,8 @@ ${C==="fi" ? "<p><em>Luoto</em> is the Finnish equivalent of <em>skär</em>. You
     actId:"act1", actLabel:"I · The water's taxonomy",
     title:"Shoals",
     body:`<p>Shoals are submerged or barely emergent — you can't stand on them, only ground on them. The key word: <em>grund</em> (${CNT.grund.toLocaleString()}).</p>
-<p>The Nordic word list names the full depth-gradient of the sea. Now for the twist.</p>`,
+<p>Most words in this act mean island, islet, skerry, rock or shoal.</p>`,
     colorFn: cfSizeClass("shoal"),
-  });
-
-  steps.push({
-    actId:"act1", actLabel:"I · The water's taxonomy",
-    title:"The truth twist — do names keep their promise?",
-    body:`<p>Each morpheme <em>claims</em> a size. A name saying "island" should sit on a real island. We checked: does the feature's OSM size class match the size the name promises?</p>
-<p>Recoloured now by <strong>truthfulness</strong>:</p>
-<div class="legend-grid">
-  <span class="dot" style="background:#ffd166"></span><span>truthful ≥ 85%</span>
-  <span class="dot" style="background:#f4a261"></span><span>mixed 65–85%</span>
-  <span class="dot" style="background:#9aa3b2"></span><span>murky 45–65%</span>
-  <span class="dot" style="background:#4895ef"></span><span>fossil &lt; 45%</span>
-</div>
-<p>Warm gold = keeps its promise. Cold blue = fossil.</p>`,
-    colorFn: cfTruth(),
-  });
-
-  // Fossil step — key morpheme per country
-  const fossilId   = C === "fi" ? "saari" : "o";
-  const fossilEl   = C === "fi" ? "<em>saari</em>" : "<em>ö</em>";
-  const fossilPct  = pct(fossilId);
-  const fossilCnt  = C === "fi" ? FI.saari.toLocaleString() : SE.o.toLocaleString();
-  const fossilBody = C === "fi"
-    ? `<p>${fossilEl} means "island" — but only <strong>${fossilPct}</strong> of Finland's ${fossilCnt} <em>saari</em> features are actually island-sized. The other 85% are too small: islets, rocks, skerries.</p>
-<p>The word spread so widely it detached from its original size. <em>Saari</em> is one of the most dramatically fossilised toponymic suffixes in the Nordic world.</p>`
-    : `<p>${fossilEl} means "island" — but only <strong>${fossilPct}</strong> of Sweden's ${fossilCnt} <em>ö</em> features match that size. <em>Ön</em> is even more fossil at ${pct("on")}. <em>Landet</em> ("the land") keeps its claim only ${pct("landet")} of the time.</p>
-<p>The large-scale words have all drifted — applied to smaller things over centuries of casual naming.</p>`;
-
-  steps.push({
-    actId:"act1", actLabel:"I · The water's taxonomy",
-    title:`The fossil: ${C==="fi" ? "saari" : "ö/ön"}`,
-    body: fossilBody,
-    colorFn: cfTruthMorpheme(fossilId),
-  });
-
-  steps.push({
-    actId:"act1", actLabel:"I · The water's taxonomy",
-    title:"The promise-keepers: holm / holmen",
-    body:`<p>Not all names drift. <em>Holmen</em> is truthful <strong>${pct("holmen")}</strong> of the time in ${country}; <em>holm</em> <strong>${pct("holm")}</strong>.</p>
-<p>These small-scale words stayed honest — perhaps because namers never needed to stretch them upward. An islet is an islet; there was no ambition in the label.</p>
-<p class="aside">The lesson: the bigger the thing a name claims to be, the more likely it has been applied to smaller things over time.</p>`,
-    colorFn: cfTruthMorpheme("holmen"),
   });
 
   // ── ACT II ─────────────────────────────────────────────────────────────────
@@ -487,8 +394,7 @@ ${munkCnt > 0 ? ` And a single <em>munkö</em> — one monastery island, once ou
     actId:"act4", actLabel:"IV · The naming strata",
     title:"The Norse layer",
     body:`<p><em>Holm</em> and <em>holmen</em> are the oldest surviving layer — Old Norse words planted by Viking-era settlers along every navigable coast.</p>
-<p>In ${country}: <em>holmen</em> (${CNT.holmen.toLocaleString()}) + <em>holm</em> (${(CNT.holm||0).toLocaleString()}) = <strong>${((CNT.holmen||0)+(CNT.holm||0)).toLocaleString()}</strong> Norse-layer names.</p>
-<p>These are also the most truthful: ${pct("holmen")} for <em>holmen</em>, ${pct("holm")} for <em>holm</em>. Old names for islets stayed islets.</p>`,
+<p>In ${country}: <em>holmen</em> (${CNT.holmen.toLocaleString()}) + <em>holm</em> (${(CNT.holm||0).toLocaleString()}) = <strong>${((CNT.holmen||0)+(CNT.holm||0)).toLocaleString()}</strong> Norse-layer names.</p>`,
     colorFn: cfStratum("norse"),
   });
 
@@ -496,7 +402,7 @@ ${munkCnt > 0 ? ` And a single <em>munkö</em> — one monastery island, once ou
     actId:"act4", actLabel:"IV · The naming strata",
     title:"The Swedish layer",
     body:`<p>The Swedish stratum — <em>skär, grund, bådan, ö, ön, landet</em> — expanded with medieval and early-modern settlement and systematic chart-making.</p>
-<p>These words cover the full size spectrum, including the large "island" words that later fossilised. Swedish-stratum names dominate the outer archipelago where chart-makers worked methodically.</p>`,
+<p>They mean skerry (<em>skär</em>), shoal (<em>grund</em>), rock or shoal (<em>bådan</em>), island (<em>ö, ön</em>) and land (<em>landet</em>).</p>`,
     colorFn: cfStratum("swedish"),
   });
 
@@ -506,8 +412,7 @@ ${munkCnt > 0 ? ` And a single <em>munkö</em> — one monastery island, once ou
     body:`<p>The Finnish stratum — <em>saari, luoto, kari, letto, kallio</em> — is a parallel naming tradition, entirely independent of the Norse/Swedish track.</p>
 <p>${C==="fi"
   ? `In Finland these names dominate the interior and eastern coasts. <em>Saari</em> alone (${FI.saari.toLocaleString()}) outnumbers all Swedish-stock island names combined.`
-  : `In Sweden this layer is thin — ${FinnicStockSE.toLocaleString()} features — a linguistic memory of Finnish-speaking communities.`}</p>
-<p>Three strata; one archipelago. The names are a geological record of who named what, and when.</p>`,
+  : `In Sweden this layer is thin — ${FinnicStockSE.toLocaleString()} features — a linguistic memory of Finnish-speaking communities.`}</p>`,
     colorFn: cfStratum("finnish"),
   });
 
@@ -665,7 +570,6 @@ async function loadAndDraw() {
 
   DATA = json;
   MORPH_BY_ID = Object.fromEntries(DATA.morphemes.map(m => [m.id, m]));
-  TRUTH = DATA.truthfulness || {};
 
   const [w, h] = sizeCanvas();
   PROJ   = buildProjection(DATA.points, w, h);
