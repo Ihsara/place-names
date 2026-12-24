@@ -1,0 +1,360 @@
+/* Finland, woven from its bogs. Sizes and colours: design/bogs-brief.md. The book itself (the bar, the
+   spreads, the notes and the turn) is copied from projects/ten-dat-ten-nguoi/web/story.css at 03e9a2ee. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-grotesque.woff2?v=1.2.0") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --ground: #f7f9fa;
+  --ink: #17212b;
+  --off: #a9b6c1;
+  --rule: #c3ccd2;
+
+  /* The book. A page held upright fills the screen under the bar. */
+  --bar: max(52px, 2.7 * var(--small));
+  --screen: 100vh;
+  --strip: 0px;  /* under the page, for the hint */
+  --page-h: calc(var(--screen) - var(--bar) - var(--strip));
+  --page-w: 100vw;
+  --edge: 20px;  /* between the text and the edges of a page */
+  --fold: linear-gradient(to left, rgb(23 33 43 / 0.11), rgb(23 33 43 / 0.03) 40%, transparent);
+  /* Type is in rem, so that a reader's own larger text takes effect. The heights that hold it grow with it. */
+  --title: 3.25rem;
+  --headline: 2.5rem;
+  --headline-two: 2rem; /* over two cloths */
+  --place: 1.5rem;
+  --say: 1.1875rem;
+  --small: 1rem;
+  --notes: 60%;
+  --foot: max(45px, 1.5 * var(--small) + 19px); /* the control for the notes, at the foot of a page */
+  --larger: (1rem - 16px); /* nothing, unless the reader has chosen larger text */
+}
+
+@supports (height: 100svh) { :root { --screen: 100svh; } }
+@supports (height: 100dvh) { .js { --screen: 100dvh; } } /* the book fills what the address bar leaves */
+.hinted { --strip: calc(48px + 5.2 * var(--larger)); }
+
+@media (orientation: portrait) and (min-width: 600px) {
+  :root { --edge: 40px; --title: 5rem; --headline: 3.75rem; --headline-two: 2.5rem; --place: 1.75rem; --say: 1.4375rem; --small: 1.0625rem; }
+}
+
+/* Sideways: two pages, at most 2.2 times as wide as high and at least 1.4 times. */
+@media (orientation: landscape) {
+  :root {
+    --bar: max(44px, 1.4 * var(--small)); --page-h: min(var(--screen) - var(--bar), 100vw / 1.4); --page-w: min(50vw, 1.1 * var(--page-h));
+    --title: 2.875rem; --headline: 2.125rem; --headline-two: 1.5rem; --place: 1.1875rem; --say: 1rem; --small: 0.9375rem;
+    --notes: 65%; /* the headline and at least four lines of the notes are seen */
+  }
+}
+@media (orientation: landscape) and (min-height: 600px) { /* smaller where a page is narrower than 720 px */
+  :root { --bar: max(56px, 1.4 * var(--small)); --edge: 40px; --title: calc(min(96px, 0.1333 * var(--page-w)) + 6 * var(--larger));
+    --headline: calc(min(72px, 0.1 * var(--page-w)) + 4.5 * var(--larger)); --headline-two: calc(min(46px, 0.0639 * var(--page-w)) + 2.875 * var(--larger));
+    --place: 1.875rem; --say: 1.5rem; --small: 1.0625rem; --notes: 60%; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: var(--bar); }
+
+body {
+  margin: 0;
+  padding-top: var(--bar);
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--small)/1.5 "Bricolage Grotesque", sans-serif;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+}
+
+p { margin: 0 0 1em; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.18em; }
+main a { padding: 4px 0; }
+:is(a, summary, button, [tabindex]):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+h1, h2, h3 { font-weight: 800; margin: 0; }
+h1, h2 { line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+/* Large type grows until its longest word fills the line ("Karesuvanto", "Finland,"), the title until it fills the page. */
+h1 { font-size: min(var(--title), (var(--page-w) - 2 * var(--edge)) / 4.4, var(--page-h) / 5.6); }
+h2 { font-size: min(var(--headline), (var(--page-w) - 2 * var(--edge)) / 6.05); }
+.strip h2 { font-size: min(var(--headline-two), (var(--page-w) - 2 * var(--edge)) / 6.05); }
+h3 { font-size: var(--small); line-height: 1.3; }
+.name { font-size: var(--place); line-height: 1.2; letter-spacing: -0.015em; }
+b[lang] { font-weight: 800; } /* a bog word; the typeface has no italic */
+.line { font-size: var(--say); line-height: 1.35; margin: 0.7em 0 0; max-width: 24em; text-wrap: balance; }
+
+.bar {
+  position: fixed; /* a sticky bar would lie in the scroll padding, and pressing its link would scroll the page */
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  height: var(--bar);
+  padding: 0 max(var(--edge), (100% - 2.2 * var(--page-h)) / 2 + var(--edge)); /* in line with the pages */
+  background: var(--ground);
+  font-size: min(var(--small), 8.2vw);
+  line-height: 1.3;
+}
+.bar span { font-weight: 700; }
+
+button { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0;
+  border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { color: var(--off); cursor: default; }
+button svg { width: 24px; height: 24px; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+button b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* a name for the ear */
+html:not(.js) button { display: none; }
+.js .bar span { margin-right: auto; text-wrap: balance; }
+#prev { margin-left: -16px; } /* the mark itself in line with the page */
+#next { margin-right: -16px; }
+.hint { display: flex; position: fixed; inset: auto 0 0; z-index: 2; height: var(--strip); margin: 0; padding: 0 4px 0 var(--edge);
+  align-items: center; justify-content: space-between; gap: 8px; background: var(--ground); font-size: var(--small); line-height: 1.3; }
+.hint[hidden] { display: none; }
+.live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* A spread is two pages. Every page is as high as the screen under the bar and has
+   its own opaque ground. Here they stand below each other. */
+.book { overflow: clip; }
+.spread { display: grid; margin: 0 auto; }
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--page-h);
+  overflow: hidden;
+  background: var(--ground);
+  border-bottom: 1px solid var(--rule);
+  padding: 24px var(--edge) 0;
+  isolation: isolate; /* nothing on a page can lie over the bar or another page */
+}
+.page[data-blank] { display: none; }
+
+@media (orientation: landscape) {
+  .spread {
+    box-shadow: 0 0 0 1px var(--rule); /* the edge of the paper, where the ground runs on */
+    grid-template-columns: 1fr 1fr;
+    width: min(100%, 2.2 * var(--page-h));
+  }
+  @supports (width: round(down, 1px, 1px)) { /* the fold on a whole pixel */
+    .spread { --w: round(down, min(100%, 2.2 * var(--page-h)), 2px); width: var(--w); margin-left: round(down, (100% - var(--w)) / 2, 1px); }
+  }
+  .page[data-blank] { display: flex; }
+  .upright { display: none; } /* what the left page says as well */
+  /* The fold: a soft shadow on both pages, over the picture and under the notes. */
+  .page::after { content: ""; position: absolute; top: 0; bottom: 0; width: 5.5%; pointer-events: none; z-index: 2; }
+  .left::after { right: 0; background: var(--fold); }
+  .right::after { left: 0; background: var(--fold); scale: -1 1; }
+}
+@media (orientation: landscape) and (max-height: 599px) { .page { padding-top: 14px; } }
+@media (orientation: landscape) and (min-height: 600px) { .page { padding-top: 40px; } }
+.page:has(.text) { padding: 0; }
+
+/* Headline, line and words. This box scrolls where large text needs more room than the page has. */
+.say { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain;
+  /* A line and a short shade at the lower edge while there is more below. The ground on top moves with the text and covers them at its end,
+     which can lie a part of a pixel above the edge. */
+  background: linear-gradient(var(--ground) 0 0) bottom / 100% 17px no-repeat local,
+    linear-gradient(to top, var(--off) 2px, rgb(23 33 43 / 0.14) 2px, transparent) 0 calc(100% - 1px) / 100% 14px no-repeat; }
+.page:has(> .say) { padding-bottom: calc(1.5 * var(--small) + 30px); } /* clear of the control for the notes */
+.strip { display: flex; flex-direction: column; min-height: 0; }
+.name { flex: none; margin-top: auto; }
+.say + .name { padding-top: 12px; }
+
+/* The pictures. A cloth or the map lies under the fold's shadow and the notes, and runs to the edges of its page. */
+.store { position: absolute; }
+.front, .cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cloth, .map { container-type: size; overflow: hidden; }
+.weave, .country { display: block; width: 100%; height: 100%; }
+.weave { overflow: visible; } /* the core of 12 x 17 is always whole; the cloth runs on beyond it */
+.book text { font-weight: 800; font-variation-settings: "opsz" 20; text-anchor: middle; }
+.weave text { font-size: 60px; } /* 0.6 of a cell, and more where that is under 14 px on the screen */
+.wefts { stroke: var(--ground); stroke-width: 4px; }
+.plain { fill: #fff; stroke: var(--ink); stroke-width: 6px; }
+@container (max-height: 397px) { .weave text { font-size: 70px; } }
+@container (max-height: 339px) { .weave text { font-size: 72px; } } /* the most that leaves the longest word on its thread */
+
+.map { position: absolute; inset: 20px; }
+.bar text { font-size: 10px; }
+.map .bar { transform: scale(3); } /* type of 30 km */
+.map rect { stroke: var(--ground); stroke-width: 1px; paint-order: stroke; }
+@container (max-width: 305px) { .map .bar { transform: scale(3.4); } }
+@container (max-height: 540px) { .map .bar { transform: scale(4.1); } }
+@container (max-height: 400px) { .map .bar { transform: scale(5.2); } }
+@container (max-height: 312px) { .map .bar { transform: scale(5.8); } }
+
+.words { display: flex; flex-wrap: wrap; gap: 8px; max-width: 24em; margin: 28px 0 0; padding: 0; list-style: none; }
+.words li { padding: 0.24em 0.6em 0.3em; font-size: var(--say); line-height: 1.2; }
+
+.right h1 { position: absolute; left: 0; right: 0; bottom: 12%; padding: 0.35em var(--edge) 0.42em; background: var(--ground); }
+
+@media (orientation: landscape) and (max-height: 599px) {
+  .map { inset: 10px; }
+  .words { gap: 5px; margin-top: 12px; }
+}
+@media (orientation: landscape) and (max-height: 379px) { /* the smallest phones: clear of the control for the notes */
+  .words { gap: 4px; margin-top: 8px; }
+  .words li { padding: 0.06em 0.4em 0.12em; font-size: 0.875rem; }
+}
+@media (orientation: portrait) {
+  /* Headline and line, or the name of the place, stand over the cloth, the control for the notes under it. */
+  .upright { display: contents; }
+  .page > .cloth { position: relative; inset: auto; flex: 1 0 36%; height: auto; width: auto; margin: 20px calc(-1 * var(--edge)) 0; }
+  .page:has(.notes) > .cloth { margin-bottom: var(--foot); }
+  .strip { flex: 0 1 auto; }
+}
+/* Two cloths: over each, on both pages equally high, a strip for the words. */
+@media (orientation: landscape) {
+  .strip + .cloth { position: relative; inset: auto; width: auto; height: auto; }
+}
+@media (orientation: landscape) and (min-height: 600px) {
+  .strip { flex: none; display: grid; grid-template: 1fr auto / 1fr auto; column-gap: 16px;
+    min-height: calc(0.25 * var(--page-h) - 40px); padding-bottom: 14px; }
+  .strip .say { grid-area: 1 / 1 / 2 / 3; align-self: start; }
+  .strip .name { grid-area: 2 / 1; justify-self: start; padding-top: 12px; }
+  .strip .notes { grid-area: 2 / 2; align-self: end; } /* its control stands beside the name, not over the cloth */
+  /* The line of the name's height, and down to its base line: 0.33 is the middle of the typeface over its base line. */
+  .strip .notes:not([open]) summary { position: relative; inset: calc(0.33 * (var(--place) - var(--small))) auto auto; margin: -11px 0; line-height: calc(1.2 * var(--place)); }
+  .strip .say { max-height: calc(0.55 * var(--page-h) - 66px - 1.2 * var(--place)); }
+  .strip + .cloth { flex: 1; margin: 0 calc(-1 * var(--edge)); }
+  /* The two strips share one row of the spread, so the higher one sets the height of both. */
+  @supports (grid-template-rows: subgrid) {
+    .spread:has(.strip) { grid-template-rows: auto minmax(0, 1fr); height: var(--page-h); }
+    .page:has(.strip) { display: grid; grid-template: subgrid / minmax(0, 1fr); grid-row: 1 / 3; }
+  }
+}
+@media (orientation: landscape) and (max-height: 599px) {
+  /* A strip would press the cloth together: the words stand in a column at the outer edge, and the cloth is as high as the page. */
+  .page:has(.strip) { flex-direction: row; padding: 0; }
+  .right:has(.strip) { flex-direction: row-reverse; }
+  .strip { --column: calc(0.35 * var(--page-w) - var(--edge) - 8px); flex: none; width: 35%; padding: 14px 8px calc(5.2 * var(--small) - 9px) var(--edge); }
+  .right .strip { padding: 14px var(--edge) calc(5.2 * var(--small) - 9px) 8px; }
+  .strip h2 { font-size: min(var(--headline-two), var(--column) / 3.5); }
+  .strip .line { text-wrap: wrap; }
+  .strip .name { font-size: min(var(--place), var(--column) / 4.7); }
+  .strip .notes:not([open]) summary { width: var(--column); font-size: min(var(--small), var(--column) / 3.85); line-height: 1.3; }
+  .strip + .cloth { flex: 1; }
+}
+
+/* Notes lie over the lower part of their page while they are open: as high as their text, and at most --notes
+   of the page with the bar that closes them. */
+.notes summary { position: absolute; z-index: 3; left: var(--edge); bottom: 8px; cursor: pointer; list-style: none;
+  font-size: var(--small); line-height: 1.5; padding: 11px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 0.18em; }
+.notes summary::-webkit-details-marker { display: none; }
+.notes:not([open]) .close, .notes[open] .open { display: none; }
+.notes[open]:not(.meaning) summary, .meaning[open] .close { left: 0; right: 0; bottom: 0; height: var(--foot); padding: 11px var(--edge); background: var(--ground); border-top: 1px solid var(--rule); }
+.notes .body { position: absolute; z-index: 2; inset: auto 0 var(--foot); max-height: calc(var(--notes) - var(--foot)); overflow: hidden auto; overscroll-behavior: contain;
+  padding: 16px var(--edge) 20px; background: var(--ground); border-top: 1px solid var(--rule); }
+.notes .body > * { max-width: 62ch; }
+.notes .body > :last-child { margin-bottom: 0; }
+
+/* The twenty words: ten pieces of thread on a page, which share the height that the headline leaves. The meaning of
+   a word opens as the notes do; its thread stays where it is, and the bar that closes it is part of the same control. */
+.page:has(.tiles) { padding-bottom: 0; }
+.page > .say:has(.tiles) { flex: 1; display: flex; flex-direction: column; margin: 0 calc(-1 * var(--edge)); padding: 0 var(--edge); }
+.say:has(.tiles) > * { flex: none; }
+.again { display: flow-root; }
+.tiles { --least: max(44px, 2.4 * var(--small)); display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(var(--least), 1fr);
+  column-gap: var(--edge); margin: 14px 0 0; padding: 0 0 8px; list-style: none; }
+.say > .tiles { flex: 1 0 auto; max-height: max(17 * var(--place), 5 * var(--least) + 8px); } /* or on a high page a thread would be a block */
+.tiles li, .meaning { display: grid; grid-template-rows: 1fr; min-width: 0; }
+.meaning summary { position: static; z-index: auto; display: flex; align-items: center; padding: 0; text-decoration: none; }
+/* Large type grows until the longest of the twenty words fills its column. */
+.thread { flex: 1; display: grid; place-content: center; height: 76%; font-size: min(var(--place), (var(--page-w) - 3 * var(--edge)) / 2 / 5); line-height: 1; text-decoration: underline; text-decoration-thickness: 0.07em; }
+.edged { background: #fff; outline: 2px solid var(--ink); outline-offset: -2px; }
+.meaning[open] .close { position: absolute; z-index: 3; text-decoration: underline; }
+.meaning[open] summary:focus-visible .close { outline: 3px solid var(--ink); outline-offset: -4px; } /* the tile may be covered */
+.meaning .body { display: grid; grid-template-columns: auto 1fr; column-gap: 0.7em; align-items: baseline; }
+.meaning .body > :nth-child(n + 3) { grid-column: 1 / 3; }
+.meaning .body > * { margin: 0; }
+.meaning .body p:nth-child(4) { margin-top: 0.3em; }
+
+/* The headline once more, over the second ten: seen only where that page is seen alone. */
+html:not(.js) .again { visibility: hidden; }
+@media (orientation: landscape) {
+  .again { visibility: hidden; overflow: hidden; max-height: calc(0.5 * var(--page-h)); } /* with large text the first tiles are seen */
+}
+@media (orientation: landscape) and (max-height: 599px) {
+  .tiles { --least: max(36px, 2.4 * var(--small)); margin-top: 6px; padding-bottom: 4px; }
+}
+
+/* A page of text scrolls inside the page where it is too long. Its running head stays, but not on a
+   short page, which has no room for it. */
+.text { height: 100%; overflow: hidden auto; padding: 0 var(--edge) 20px; scroll-padding-top: 2.8em; }
+.text p { max-width: 56ch; }
+.whole { white-space: nowrap; }
+.text h2 { font-size: var(--place); position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--edge)); padding: 14px var(--edge) 10px; background: var(--ground);
+  line-height: 1.2; letter-spacing: -0.015em; border-bottom: 1px solid var(--rule); }
+.back { padding: 16px 0 36px; overflow-wrap: break-word; }
+@media (orientation: landscape) and (max-height: 599px) {
+  .text { scroll-padding-top: 0; }
+  .text h2 { position: static; padding: 8px var(--edge) 6px; }
+}
+
+/* A computer. */
+@media (orientation: landscape) and (min-height: 600px) and (min-width: 1000px) {
+  .bar { gap: 32px; }
+  button b { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-weight: 400; }
+  #prev { margin-left: -8px; }
+  #next { margin-right: -8px; }
+}
+
+/* The book, when the script runs: every spread lies in the same place and the open pages are
+   seen. A turning sheet is two pages that hang on the fold, the page it leaves on the front
+   and the next one on its back. --turn goes from 0 to 1, or back; book.js sets it. */
+@property --turn { syntax: "<number>"; inherits: false; initial-value: 0; } /* so a frame styles a few boxes, not every word */
+
+@media screen {
+  .js, .js body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .js .book { position: fixed; inset: var(--bar) 0 auto; height: var(--page-h); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .js :is(.book, .page, .text, .body, .say) { touch-action: pan-y pinch-zoom; }
+  .js [data-zoomed], .js [data-zoomed] * { touch-action: auto; } /* enlarged, a finger moves the view */
+  .js [data-edge] { cursor: pointer; }
+  .js [data-turning] { -webkit-user-select: none; user-select: none; }
+  .js .text { overscroll-behavior: contain; }
+  .js :is(.page, .text, .body, .say):focus-visible { outline-offset: -4px; }
+  .pointed :is(.page, .text, .body, .say, .page [tabindex="-1"]):focus { outline: none; }
+
+  .js .spread { position: absolute; inset: 0 0 auto; }
+  .js .page { visibility: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .js .page[data-part] { visibility: visible; z-index: 1; }
+  .js .page:not([data-part]) .weave { display: none; } /* or a busy computer spends every turn on all eight */
+  .js .page:is([data-part="front"], [data-part="back"]) { z-index: 2; will-change: transform; }
+  .js .page[data-part^="under"] { will-change: transform; }
+  .js .page[data-part][data-away] { visibility: hidden; }
+  .js [data-part="front"] { transform-origin: 0 50%; transform: perspective(var(--deep)) rotateY(calc(-1 * var(--turn) * var(--swing))); }
+  .js [data-part="back"] { transform-origin: 100% 50%; transform: perspective(var(--deep)) rotateY(calc((1 - var(--turn)) * var(--swing))); }
+
+  .shade { display: none; position: absolute; inset: 0; z-index: 5; pointer-events: none; will-change: transform, opacity; }
+  [data-part]:not([data-part="open"]) > .shade { display: block; }
+  /* On the sheet: darkest at the fold, and most when the sheet stands up. */
+  [data-part="front"] > .shade { background: linear-gradient(to right, rgb(23 33 43 / 0.19), rgb(23 33 43 / 0.05)); box-shadow: inset 0 0 0 1px rgb(23 33 43 / 0.3); opacity: var(--lift); }
+  [data-part="back"] > .shade { background: linear-gradient(to left, rgb(23 33 43 / 0.16), rgb(23 33 43 / 0.03)); box-shadow: inset 0 0 0 1px rgb(23 33 43 / 0.3); opacity: var(--lift); }
+  /* Under the sheet: a shadow from the fold to a little past the sheet's edge. */
+  [data-part="under-right"] > .shade { transform-origin: 0 50%; transform: scaleX(max(0, 1.18 * var(--tip)));
+    background: linear-gradient(to right, rgb(23 33 43 / 0.2) 70%, rgb(23 33 43 / 0.1) 86%, transparent); }
+  [data-part="under-left"] > .shade { transform-origin: 100% 50%; transform: scaleX(max(0, -1.18 * var(--tip)));
+    background: linear-gradient(to left, rgb(23 33 43 / 0.2) 70%, rgb(23 33 43 / 0.1) 86%, transparent); }
+  .shade {
+    --angle: calc(var(--turn) * var(--swing));
+    --tip: calc(cos(var(--angle)) / (1 - sin(var(--angle)) / 4)); /* the sheet's edge, in page widths from the fold */
+    --lift: calc(4 * var(--turn) * (1 - var(--turn)));
+  }
+}
+/* Upright one page is seen, and the sheet hangs on the left edge of the screen. */
+@media screen and (orientation: portrait) {
+  .js .book { --swing: 90deg; --deep: 400vw; }
+  .js .page { position: absolute; inset: 0; }
+  .js .shade { --lift: var(--turn); }
+}
+@media screen and (orientation: landscape) {
+  .js .book { --swing: 180deg; --deep: min(200vw, 4.4 * var(--page-h)); }
+}
+
+@media print {
+  .again { visibility: hidden; }
+  .hint, .js button { display: none; }
+  .bar { position: static; }
+  .page:has(.text), .text { height: auto; overflow: visible; }
+}
